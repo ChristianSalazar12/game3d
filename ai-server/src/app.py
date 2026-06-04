@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify
 from database import init_db, save_round
 from analyzer import analyze
+from predictor_claude import predict_player_behavior_claude, enhance_ai_params_claude
 
 app = Flask(__name__)
 
@@ -26,12 +27,17 @@ def analyze_round():
     round_id = save_round(data)
     print(f"[Server] Ronda {data.get('roundNumber')} guardada — ID: {round_id}")
     
-    # Analizar y devolver parámetros para la IA
+    # Análisis estadístico base
     params = analyze(data)
-    
+
+    # Análisis predictivo con Claude API (mejora los parámetros)
+    prediction = predict_player_behavior_claude(data)
+    params = enhance_ai_params_claude(params, prediction)
+
     return jsonify({
         'roundId':  round_id,
-        'params_data': params
+        'params_data': params,
+        'prediction': prediction
     })
 
 @app.route('/params', methods=['GET'])
@@ -50,5 +56,5 @@ def get_params():
     return jsonify(params)
 
 if __name__ == '__main__':
-    print("[Server] Iniciando servidor IA en http://localhost:5000")
+    print("[Server] Iniciando servidor IA claude en http://localhost:5000")
     app.run(host='0.0.0.0', port=5000, debug=True)
